@@ -220,6 +220,13 @@ node tools/probe-decision.mjs --task "删除过期的构建缓存"
 ## 兼容性说明
 
 - 声明兼容区间:`0.2.0-rc.2 || >=0.2.1-rc.0 <0.4.0-0`(覆盖 0.2.0-rc.2、0.2.1 全部 rc 与正式版直到 0.2.5+/0.3 线;已用 node-semver 在 strict 与 includePrerelease 两种模式下验证)。插件不声明任何宿主私有常量、不导入宿主模块,只要权限行配置形状不变即可工作;升级宿主后请跑一遍 `node selftest.mjs`。
+- 已在 **0.2.2-rc.5** 上逐 seam 核验:提权拒绝模板文本、`escalate sandbox to <mode>: <justification>`
+  理由前缀、`tools/post-execute` waterfall(移至 `dsh-tools/lib/pipeline.js`,契约未变 ——
+  `accept` + `content` 仍可替换失败结果的文本)、保留字 `auto` 守卫、`APPROVAL_POLICY`
+  提示锚点、`Error: <message>` 渲染。该区域唯一的 rc.5 变化 —— 拒绝错误改为具名的
+  `SandboxEscalationError`(`SANDBOX_ESCALATION_REJECTED`)—— 不影响改写,因为宿主对抛出
+  错误的结果按 `.message` 原文渲染。rc.5 上 129/129 自测通过,`reviewer.log` 有其上的
+  真实评审记录。
 - 官方 `@deepseek-ai/dsh-experimental-auto-review` 行保持**启用**。选择器里会出现两个
   预设:官方 `auto`(带 EXP 徽章)与本包的 `auto-review`(普通条目 —— 客户端只装饰
   `auto`)。

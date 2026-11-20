@@ -236,6 +236,15 @@ it with real escalations.
 ## Compatibility notes
 
 - Declared host range: `0.2.0-rc.2 || >=0.2.1-rc.0 <0.4.0-0` (covers 0.2.0-rc.2, every 0.2.1-rc+/release through 0.2.5+ and the 0.3 line; validated with node-semver in both strict and includePrerelease modes).`n  The plugin declares no private host constants and no host imports, so any host that`n  keeps the permission-row config shape works; run `node selftest.mjs` after upgrading.
+- Verified against **0.2.2-rc.5** seam by seam: the escalation-rejection template text, the
+  `escalate sandbox to <mode>: <justification>` reason prefix, the `tools/post-execute`
+  waterfall (now in `dsh-tools/lib/pipeline.js`, contract unchanged — `accept` + `content`
+  still replaces a failed result's text), the reserved-`auto` guards, the
+  `APPROVAL_POLICY` prompt anchor, and `Error: <message>` rendering. The one rc.5 change
+  in this area — the rejection is now a named `SandboxEscalationError`
+  (`SANDBOX_ESCALATION_REJECTED`) instead of a plain `Error` — does not affect the
+  rewrite, because the host renders thrown-error results from `.message` verbatim.
+  129/129 self-test checks pass on rc.5, and `reviewer.log` shows live reviews on it.
 - The official `@deepseek-ai/dsh-experimental-auto-review` row stays **enabled**. Two
   preset entries appear in the picker: the official `auto` (with the EXP badge) and this
   package's `auto-review` (plain entry — the client only decorates `auto`).
