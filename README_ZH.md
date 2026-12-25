@@ -4,7 +4,7 @@
 
 # dsh-auto-review-ww
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](./LICENSE)
 ![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-0.2.0--rc.2-202724)
 
 **[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的沙箱优先 Auto Review。**
@@ -163,6 +163,9 @@ $0.10 / 百万 —— 一次 1.5 万 token 的评审分别约 $0.0006 与 $0.001
           escalateOnTruncation: false # true:被裁剪过历史时改由聊天审查器裁决
           maxStateChars: 90000        # 状态预算(Jev);GPT-6 Luna 默认 600000
           timeoutMs: 20000            # 决策调用超时
+        redaction:                   # 默认开启
+          enabled: true              # 在快照与审计日志中脱敏密钥
+          redactPaths: true          # 同时隐藏主目录与敏感路径段
 ```
 
 `mode: chat` 就是原始的聊天审查器,保持完全不变且仍是默认。`mode: auto` 只有在存在
@@ -208,9 +211,14 @@ node tools/probe-decision.mjs --task "删除过期的构建缓存"
 
 ## 裁决复用、评审超时与原始响应日志
 
-- **裁决复用**:同一会话、同一工具、同一理由的相同提权,在复用窗口内直接复用已评审
-  的结论,不再调用模型 —— 重试循环与重复维护命令只为同一种操作付一次评审。窗口:
-  `AUTO_REVIEW_WW_VERDICT_TTL_MS`(默认 30 分钟)。
+- **裁决复用**:缓存键绑定精确的被审快照 —— 待审动作(工具、参数、目标)、授权它的历史与
+  项目指令、路由以及审查器设置。复用窗口内完全相同的提权直接复用结论;动作或授权上下文
+  发生实质变化则强制重新评审。窗口:`AUTO_REVIEW_WW_VERDICT_TTL_MS`(默认 30 分钟)。
+- **敏感数据脱敏**:默认开启。发给外部审查器(聊天/决策两条路径)的快照与所有审计日志行
+  都会抹去凭据、Authorization 头、token 以及密钥形状的值;主目录、`.ssh`、`.aws`、`.env`、
+  密钥等敏感路径也会被隐藏。若脱敏导致待审动作无法判断,则 fail closed。配置项:
+  `redaction.enabled`、`redaction.redactPaths`(环境变量 `AUTO_REVIEW_WW_REDACTION`、
+  `AUTO_REVIEW_WW_REDACT_PATHS`)。
 - **评审超时**:单次评审硬封顶(`AUTO_REVIEW_WW_REVIEW_TIMEOUT_MS`,默认 120 秒)。
   超时后该提权 fail closed 并发布原因,而不是让整个任务干等几分钟。
 - **原始响应日志**:每次评审都会把路由、载荷大小与模型的**逐字输出**(附 reasoning
@@ -270,7 +278,7 @@ Error: the Auto Reviewer denied escalating this <subject> to "<mode>": <reason> 
 node selftest.mjs
 ```
 
-一百二十九项检查覆盖:决策映射、提权门控、信号完整性、卡片答复保留、原因发布、
+一百四十三项检查覆盖:决策映射、提权门控、信号完整性、卡片答复保留、原因发布、
 fail-closed 行为、卸载语义、两种决策模型协议 —— URL、鉴权头、
 `noul`/`predicate` 问题形状、JSON 文本状态、带"丢弃最旧历史"的状态预算、阈值策略、
 升级、拒绝复核与推翻、截断升级 —— 全部由录制式 `fetch` 驱动,不触网,以及探针工具
@@ -278,4 +286,5 @@ fail-closed 行为、卸载语义、两种决策模型协议 —— URL、鉴权
 
 ## 许可证
 
-[MIT](./LICENSE)
+[MITNC-1.0](./LICENSE)(MIT + NO CLAUDE License;源码可见,非 OSI 开源)。
+MIT 式权限授予除 Anthropic 及其关联方之外的任何人 —— 详见 LICENSE。

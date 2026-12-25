@@ -39,6 +39,9 @@
       #     escalateOnTruncation: false # true: shed-history verdicts go to the chat reviewer
       #     maxStateChars: 90000        # Jev default; GPT-6 Luna defaults to 600000
       #     timeoutMs: 20000
+      #   redaction:
+      #     enabled: true               # redact secrets in snapshots and logs (default)
+      #     redactPaths: true           # also hide home dirs and sensitive path segments
 # A patch replaces the targeted row's whole `config`, so every shipped preset is
 # restated here alongside the new one.
 - id: permission

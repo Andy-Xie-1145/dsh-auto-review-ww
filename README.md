@@ -4,7 +4,7 @@
 
 # dsh-auto-review-ww
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](./LICENSE)
 ![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-0.2.x%2B-202724)
 
 **Sandbox-first Auto Review for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness).**
@@ -172,6 +172,9 @@ Add a `config` block to the plugin row in this package's `cordis.patch.yml`
           escalateOnTruncation: false  # true: shed-history verdicts go to the chat reviewer
           maxStateChars: 90000        # state budget (Jev); GPT-6 Luna defaults to 600000
           timeoutMs: 20000            # decision call timeout
+        redaction:                   # enabled by default
+          enabled: true              # redact secrets in snapshots and audit logs
+          redactPaths: true          # also hide home dirs and sensitive path segments
 ```
 
 `mode: chat` is the original reviewer, unchanged and still the default. `mode: auto`
@@ -221,10 +224,18 @@ it with real escalations.
 
 ## Verdict reuse, review timeout, and raw-output logging
 
-- **Verdict reuse:** an identical escalation (same session, tool and justification)
-  inside the reuse window returns the reviewed outcome without another model call —
-  retry loops and repeated maintenance commands pay once. Window:
+- **Verdict reuse:** an escalation is cached only by its exact reviewed snapshot — the
+  pending action (tool, arguments, target), the retained history and project instructions
+  that authorized it, the route, and the reviewer settings. An identical escalation inside
+  the reuse window returns the reviewed outcome without another model call; any material
+  change to the action or its authorization context forces a fresh review. Window:
   `AUTO_REVIEW_WW_VERDICT_TTL_MS` (default 30 minutes).
+- **Sensitive-data redaction:** on by default, the snapshot handed to the external reviewer
+  (both chat and decision paths) and every audit-log line are stripped of credentials,
+  authorization headers, tokens and secret-shaped values; sensitive paths (home directories,
+  `.ssh`, `.aws`, `.env`, keys) can be hidden too. If redaction leaves the pending action
+  unreviewable the request fails closed. Configure with `redaction.enabled` /
+  `redaction.redactPaths` (env `AUTO_REVIEW_WW_REDACTION`, `AUTO_REVIEW_WW_REDACT_PATHS`).
 - **Review timeout:** a single review is hard-capped
   (`AUTO_REVIEW_WW_REVIEW_TIMEOUT_MS`, default 120 s). On timeout the escalation fails
   closed with a published reason instead of blocking the turn for minutes.
@@ -244,7 +255,7 @@ it with real escalations.
   in this area — the rejection is now a named `SandboxEscalationError`
   (`SANDBOX_ESCALATION_REJECTED`) instead of a plain `Error` — does not affect the
   rewrite, because the host renders thrown-error results from `.message` verbatim.
-  129/129 self-test checks pass on rc.5, and `reviewer.log` shows live reviews on it.
+  143/143 self-test checks pass on rc.5, and `reviewer.log` shows live reviews on it.
 - The official `@deepseek-ai/dsh-experimental-auto-review` row stays **enabled**. Two
   preset entries appear in the picker: the official `auto` (with the EXP badge) and this
   package's `auto-review` (plain entry — the client only decorates `auto`).
@@ -297,7 +308,7 @@ now obsolete and kept only for `--revert` on hosts that still carry it.)
 node selftest.mjs
 ```
 
-One hundred twenty-nine checks cover decision mapping, escalation gating, signal integrity,
+One hundred forty-three checks cover decision mapping, escalation gating, signal integrity,
 card-answer retention, reason publication, fail-closed behavior, unload semantics,
 both decision-model wire protocols — URL, auth header, `noul`/`predicate` question shape,
 JSON-text state, state budget with oldest-history shedding, threshold policy, escalation,
@@ -307,4 +318,5 @@ rewritten, human rejection and every other result untouched).
 
 ## License
 
-[MIT](./LICENSE)
+[MITNC-1.0](./LICENSE) (MIT + NO CLAUDE License; source-available, not OSI open source).
+MIT-style permissions for everyone except Anthropic, PBC and its Affiliates — see LICENSE.

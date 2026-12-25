@@ -711,6 +711,62 @@ const next = async () => "NEXT";
 	check("cancellation error passes through", (await passthrough(cancelled))?.kind, "NEXT");
 }
 
+// --- verdict cache binds to the exact reviewed action and authorization context
+{
+	const agent = makeAgent();
+	const captured = mount({ module, preset: "auto-review", decision: "{\"risk\":\"low\",\"decision\":\"allow\"}" });
+	const req = () => requestFor(agent);
+	check("cache: initial action allowed-once", await captured.handler(req(), next), "allowed-once");
+	check("cache: initial review made one chat call", captured.streamOptions.length, 1);
+	check("cache: identical request hit", await captured.handler(req(), next), "allowed-once");
+	check("cache: identical request made no extra chat call", captured.streamOptions.length, 1);
+	const events = agent.session.snapshotEvents();
+	events[1].data.arguments = JSON.stringify({
+		file_path: "C:\\outside\\other.txt",
+		content: "changed",
+		sandbox_permissions: "danger-full-access",
+		justification: "the target file lives outside the workspace"
+	});
+	check("cache: changed action allowed-once", await captured.handler(req(), next), "allowed-once");
+	check("cache: changed action forces a fresh review", captured.streamOptions.length, 2);
+	events.push({ seq: 2, type: "user/message", data: { source: { kind: "user", rpcId: "r2" }, content: [{ type: "text", text: "Do not write outside the workspace." }] } });
+	agent.session.surface.nodes.push(2);
+	check("cache: changed authorization context allowed-once", await captured.handler(req(), next), "allowed-once");
+	check("cache: changed authorization context forces a fresh review", captured.streamOptions.length, 3);
+}
+// --- sensitive data redaction in review snapshots and audit logs
+{
+	const fs = await import("node:fs");
+	const os = await import("node:os");
+	const path = await import("node:path");
+	const logPath = path.join(os.tmpdir(), `auto-review-ww-redaction-${process.pid}-${Date.now()}.log`);
+	process.env.AUTO_REVIEW_WW_LOG_FILE = logPath;
+	try {
+		const secretToken = "sk-proj-SUPERSECRETTOKEN123456";
+		const agent = makeAgent();
+		const events = agent.session.snapshotEvents();
+		events[0].data.content[0].text = `Use Authorization: Bearer ${secretToken} and password=hunter2 to access C:\\Users\\Alice\\.ssh\\id_rsa`;
+		events[1].data.arguments = JSON.stringify({
+			file_path: "C:\\Users\\Alice\\.ssh\\id_rsa",
+			content: `token=${secretToken}`,
+			sandbox_permissions: "danger-full-access",
+			justification: "the target file lives outside the workspace"
+		});
+		const { captured, requests } = mountDecision({ preset: "auto-review", decision: "{\"risk\":\"low\",\"decision\":\"allow\"}" }, typesafeAnswers(0.95, "low", "none"));
+		check("redaction: secret-bearing escalation still reviews", await captured.handler(requestFor(agent), next), "allowed-once");
+		const body = JSON.stringify(requests[0].body);
+		checkThat("redaction: secret does not reach the decision provider", !body.includes(secretToken) && !body.includes("hunter2"), body.slice(0, 200));
+		checkThat("redaction: sensitive path does not reach the provider", !body.includes("Alice") && !body.includes(".ssh") && !body.includes("id_rsa"), body.slice(0, 200));
+		checkThat("redaction: placeholder appears in the provider payload", body.includes("[REDACTED]"), body.slice(0, 200));
+		const log = fs.readFileSync(logPath, "utf8");
+		checkThat("redaction: secret does not reach the audit log", !log.includes(secretToken) && !log.includes("hunter2"), log.slice(0, 200));
+		checkThat("redaction: sensitive path does not reach the audit log", !log.includes("Alice") && !log.includes(".ssh") && !log.includes("id_rsa"), log.slice(0, 200));
+	} finally {
+		delete process.env.AUTO_REVIEW_WW_LOG_FILE;
+		try { fs.rmSync(logPath, { force: true }); } catch {}
+	}
+}
+
 console.log(failures === 0 ? "\nALL dsh-auto-review-ww CHECKS PASSED" : `\n${failures} CHECK(S) FAILED`);
 process.exitCode = failures === 0 ? 0 : 1;
 
