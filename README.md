@@ -255,7 +255,15 @@ it with real escalations.
   in this area — the rejection is now a named `SandboxEscalationError`
   (`SANDBOX_ESCALATION_REJECTED`) instead of a plain `Error` — does not affect the
   rewrite, because the host renders thrown-error results from `.message` verbatim.
-  143/143 self-test checks pass on rc.5, and `reviewer.log` shows live reviews on it.
+  145/145 self-test checks pass on rc.5, and `reviewer.log` shows live reviews on it.
+- Verified against the **0.3.0 line (0.3.0-rc.5 installed)**: the escalation gate still
+  accepts the new host-qualified approval reason (`escalate sandbox to <mode> on <host> in
+  <dir>: <justification>`), and the host context reaches the review snapshot; the
+  `tools/post-execute` waterfall moved into `dsh-tools/lib/shared-*.js` with the same
+  contract (`accept` + `content` still replaces a failed result's text); named
+  `SandboxEscalationError` rendering and the rejection template are unchanged; the
+  reserved-`auto` guards, `APPROVAL_POLICY` anchor and session snapshot APIs are
+  unchanged. Live `reviewer.log` entries run on the 0.3.0-rc.5 host.
 - The official `@deepseek-ai/dsh-experimental-auto-review` row stays **enabled**. Two
   preset entries appear in the picker: the official `auto` (with the EXP badge) and this
   package's `auto-review` (plain entry — the client only decorates `auto`).
@@ -308,7 +316,7 @@ now obsolete and kept only for `--revert` on hosts that still carry it.)
 node selftest.mjs
 ```
 
-One hundred forty-three checks cover decision mapping, escalation gating, signal integrity,
+One hundred forty-five checks cover decision mapping, escalation gating, signal integrity,
 card-answer retention, reason publication, fail-closed behavior, unload semantics,
 both decision-model wire protocols — URL, auth header, `noul`/`predicate` question shape,
 JSON-text state, state budget with oldest-history shedding, threshold policy, escalation,

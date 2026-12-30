@@ -233,8 +233,14 @@ node tools/probe-decision.mjs --task "删除过期的构建缓存"
   `accept` + `content` 仍可替换失败结果的文本)、保留字 `auto` 守卫、`APPROVAL_POLICY`
   提示锚点、`Error: <message>` 渲染。该区域唯一的 rc.5 变化 —— 拒绝错误改为具名的
   `SandboxEscalationError`(`SANDBOX_ESCALATION_REJECTED`)—— 不影响改写,因为宿主对抛出
-  错误的结果按 `.message` 原文渲染。rc.5 上 129/129 自测通过,`reviewer.log` 有其上的
+  错误的结果按 `.message` 原文渲染。rc.5 上 145/145 自测通过,`reviewer.log` 有其上的
   真实评审记录。
+- 已在 **0.3.0 线(本机 0.3.0-rc.5)** 上核验:提权门控仍接受新的带主机限定的审批理由
+  (`escalate sandbox to <mode> on <host> in <dir>: <justification>`),且主机上下文
+  会进入评审快照;`tools/post-execute` waterfall 移入 `dsh-tools/lib/shared-*.js`,
+  契约未变(`accept` + `content` 仍可替换失败结果的文本);具名
+  `SandboxEscalationError` 的渲染与拒绝模板未变;保留字 `auto` 守卫、`APPROVAL_POLICY`
+  锚点与会话快照 API 未变。`reviewer.log` 里已有 0.3.0-rc.5 上的真实评审记录。
 - 官方 `@deepseek-ai/dsh-experimental-auto-review` 行保持**启用**。选择器里会出现两个
   预设:官方 `auto`(带 EXP 徽章)与本包的 `auto-review`(普通条目 —— 客户端只装饰
   `auto`)。
@@ -278,7 +284,7 @@ Error: the Auto Reviewer denied escalating this <subject> to "<mode>": <reason> 
 node selftest.mjs
 ```
 
-一百四十三项检查覆盖:决策映射、提权门控、信号完整性、卡片答复保留、原因发布、
+一百四十五项检查覆盖:决策映射、提权门控、信号完整性、卡片答复保留、原因发布、
 fail-closed 行为、卸载语义、两种决策模型协议 —— URL、鉴权头、
 `noul`/`predicate` 问题形状、JSON 文本状态、带"丢弃最旧历史"的状态预算、阈值策略、
 升级、拒绝复核与推翻、截断升级 —— 全部由录制式 `fetch` 驱动,不触网,以及探针工具

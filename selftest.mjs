@@ -662,6 +662,17 @@ const next = async () => "NEXT";
 	check("probe: an unconfigured probe fails loudly", probeFailed, true);
 }
 
+{
+	// DSH 0.3.0 qualifies remote-host escalations in the approval reason:
+	// "escalate sandbox to <mode> on <host> in <dir>: <justification>".
+	// The escalation gate must still claim it and carry the host context to review.
+	const captured = mount({ module, preset: "auto-review", decision: "{\"risk\":\"medium\",\"decision\":\"allow\"}" });
+	const agent = makeAgent();
+	const activeRequest = { ...requestFor(agent), reason: "escalate sandbox to danger-full-access on worker.example in /srv/project: the target file lives outside the workspace" };
+	check("host-qualified escalation reason (DSH 0.3) -> allowed-once", await captured.handler(activeRequest, next), "allowed-once");
+	const reviewText = captured.streamOptions[0]?.messages?.[0]?.content?.[0]?.text ?? "";
+	checkThat("host-qualified escalation context reaches the reviewer", reviewText.includes("worker.example") && reviewText.includes("/srv/project"), reviewText.slice(-300));
+}
 // --- tool-return rewrite via tools/post-execute (no host patch) -------------
 {
 	// A reviewer denial rewrites the stock "the user rejected" tool return into
