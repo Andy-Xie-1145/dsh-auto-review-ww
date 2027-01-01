@@ -236,7 +236,8 @@ node tools/probe-decision.mjs --task "删除过期的构建缓存"
   失败结果文本)在 `dsh-tools/lib/shared-*.js` 中未变;沙箱提权理由前缀与拒绝模板未变;
   `permissionPresets.current(session)`、`approval/request`、`systemPrompt.context`、
   `llm.stream` 的 API 均未变。`dsh-auto-review-ww` 行在 0.4.0-rc.2 宿主上处于 active
-  状态。147/147 自测通过。
+  状态。0.4 的 `Session.readEvents()` 返回 Promise,构建快照前必须 await(同步 mock
+  测不出这个问题)。147/147 自测通过。
 - 官方 `@deepseek-ai/dsh-experimental-auto-review` 行保持**启用**。选择器里会出现两个
   预设:官方 `auto`(带 EXP 徽章)与本包的 `auto-review`(普通条目 —— 客户端只装饰
   `auto`)。

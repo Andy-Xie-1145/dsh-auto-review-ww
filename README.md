@@ -257,7 +257,9 @@ it with real escalations.
   `dsh-tools/lib/shared-*.js`, the sandbox escalation reason prefix and rejection template
   are unchanged, and `permissionPresets.current(session)`, `approval/request`,
   `systemPrompt.context` and `llm.stream` keep their APIs. The `dsh-auto-review-ww` row is
-  active on the 0.4.0-rc.2 host. 147/147 self-test checks pass.
+  active on the 0.4.0-rc.2 host. The 0.4 `Session.readEvents()` returns a Promise and is
+  awaited before building the snapshot (a sync-only mock cannot catch that). 147/147
+  self-test checks pass.
 - The official `@deepseek-ai/dsh-experimental-auto-review` row stays **enabled**. Two
   preset entries appear in the picker: the official `auto` (with the EXP badge) and this
   package's `auto-review` (plain entry — the client only decorates `auto`).

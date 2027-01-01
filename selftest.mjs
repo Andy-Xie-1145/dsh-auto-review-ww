@@ -59,7 +59,7 @@ function makeAgent(extraEvents = [], extraNodes = []) { // unique session identi
 		header: { cwd: "D:\\proj", origin: "local" },
 		isOwnSeq: () => true,
 		snapshotEvents: () => events,
-		readEvents: () => events,
+		readEvents: async () => events,
 		surface: { nodes: [0, 1, ...extraNodes] },
 		requestHeader: () => ({
 			config: { provider: "test-provider", model: "test-model" },
@@ -782,7 +782,7 @@ const next = async () => "NEXT";
 // --- DSH 0.4 Session.readEvents path (0.4-only support)
 {
 	const agent = makeAgent();
-	const events = agent.session.readEvents();
+	const events = await agent.session.readEvents();
 	delete agent.session.snapshotEvents;
 	const captured = mount({ module, preset: "auto-review", decision: "{\"risk\":\"low\",\"decision\":\"allow\"}" });
 	check("0.4 Session.readEvents path -> allowed-once", await captured.handler(requestFor(agent), next), "allowed-once");
