@@ -59,6 +59,7 @@ function makeAgent(extraEvents = [], extraNodes = []) { // unique session identi
 		header: { cwd: "D:\\proj", origin: "local" },
 		isOwnSeq: () => true,
 		snapshotEvents: () => events,
+		readEvents: () => events,
 		surface: { nodes: [0, 1, ...extraNodes] },
 		requestHeader: () => ({
 			config: { provider: "test-provider", model: "test-model" },
@@ -778,12 +779,11 @@ const next = async () => "NEXT";
 	}
 }
 
-// --- DSH 0.4 Session.readEvents path (snapshotEvents fallback kept for 0.2/0.3)
+// --- DSH 0.4 Session.readEvents path (0.4-only support)
 {
 	const agent = makeAgent();
-	const events = agent.session.snapshotEvents();
+	const events = agent.session.readEvents();
 	delete agent.session.snapshotEvents;
-	agent.session.readEvents = () => events;
 	const captured = mount({ module, preset: "auto-review", decision: "{\"risk\":\"low\",\"decision\":\"allow\"}" });
 	check("0.4 Session.readEvents path -> allowed-once", await captured.handler(requestFor(agent), next), "allowed-once");
 	checkThat("0.4 reviews from readEvents snapshot", captured.streamOptions.length === 1 && (captured.streamOptions[0].messages[0].content[0].text ?? "").includes("C:\\\\outside\\\\target.txt"), JSON.stringify(captured.logs).slice(0, 200));
