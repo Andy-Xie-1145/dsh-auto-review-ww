@@ -246,7 +246,7 @@ it with real escalations.
   `AUTO_REVIEW_WW_DEBUG_LOG=<file>` for a complete evidence file.
 ## Compatibility notes
 
-- Declared host range: `0.2.0-rc.2 || >=0.2.1-rc.0 <0.4.0-0` (covers 0.2.0-rc.2, every 0.2.1-rc+/release through 0.2.5+ and the 0.3 line; validated with node-semver in both strict and includePrerelease modes).`n  The plugin declares no private host constants and no host imports, so any host that`n  keeps the permission-row config shape works; run `node selftest.mjs` after upgrading.
+- Declared host range: `0.2.0-rc.2 || >=0.2.1-rc.0 <0.5.0-0` (covers 0.2.0-rc.2, every 0.2.1-rc+/release through 0.2.5+, the 0.3 line and the 0.4 line; validated with node-semver in both strict and includePrerelease modes). The plugin declares no private host constants and no host imports, so any host that keeps the permission-row config shape works; run `node selftest.mjs` after upgrading.
 - Verified against **0.2.2-rc.5** seam by seam: the escalation-rejection template text, the
   `escalate sandbox to <mode>: <justification>` reason prefix, the `tools/post-execute`
   waterfall (now in `dsh-tools/lib/pipeline.js`, contract unchanged — `accept` + `content`
@@ -255,7 +255,7 @@ it with real escalations.
   in this area — the rejection is now a named `SandboxEscalationError`
   (`SANDBOX_ESCALATION_REJECTED`) instead of a plain `Error` — does not affect the
   rewrite, because the host renders thrown-error results from `.message` verbatim.
-  145/145 self-test checks pass on rc.5, and `reviewer.log` shows live reviews on it.
+  147/147 self-test checks pass on rc.5, and `reviewer.log` shows live reviews on it.
 - Verified against the **0.3.0 line (0.3.0-rc.5 installed)**: the escalation gate still
   accepts the new host-qualified approval reason (`escalate sandbox to <mode> on <host> in
   <dir>: <justification>`), and the host context reaches the review snapshot; the
@@ -264,6 +264,15 @@ it with real escalations.
   `SandboxEscalationError` rendering and the rejection template are unchanged; the
   reserved-`auto` guards, `APPROVAL_POLICY` anchor and session snapshot APIs are
   unchanged. Live `reviewer.log` entries run on the 0.3.0-rc.5 host.
+- Verified against the **0.4.0 line (0.4.0-rc.2 installed)**: Cordis listener options are
+  `EventOptions` objects (this plugin already passes `{ global, prepend }` objects), the
+  `tools/post-execute` waterfall contract (`accept` + `content` can replace a failed
+  result's text) is unchanged in `dsh-tools/lib/shared-*.js`, the sandbox escalation reason
+  prefix and rejection template are unchanged, and `permissionPresets.current(session)`,
+  `approval/request`, `systemPrompt.context` and `llm.stream` keep their APIs. Session
+  event reads now prefer `readEvents()` when present and fall back to `snapshotEvents()`
+  for older 0.2/0.3 hosts; the `dsh-auto-review-ww` row is active on the 0.4.0-rc.2 host.
+  147/147 self-test checks pass.
 - The official `@deepseek-ai/dsh-experimental-auto-review` row stays **enabled**. Two
   preset entries appear in the picker: the official `auto` (with the EXP badge) and this
   package's `auto-review` (plain entry — the client only decorates `auto`).
@@ -316,7 +325,7 @@ now obsolete and kept only for `--revert` on hosts that still carry it.)
 node selftest.mjs
 ```
 
-One hundred forty-five checks cover decision mapping, escalation gating, signal integrity,
+One hundred forty-seven checks cover decision mapping, escalation gating, signal integrity,
 card-answer retention, reason publication, fail-closed behavior, unload semantics,
 both decision-model wire protocols — URL, auth header, `noul`/`predicate` question shape,
 JSON-text state, state budget with oldest-history shedding, threshold policy, escalation,

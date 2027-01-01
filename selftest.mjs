@@ -778,6 +778,17 @@ const next = async () => "NEXT";
 	}
 }
 
+// --- DSH 0.4 Session.readEvents path (snapshotEvents fallback kept for 0.2/0.3)
+{
+	const agent = makeAgent();
+	const events = agent.session.snapshotEvents();
+	delete agent.session.snapshotEvents;
+	agent.session.readEvents = () => events;
+	const captured = mount({ module, preset: "auto-review", decision: "{\"risk\":\"low\",\"decision\":\"allow\"}" });
+	check("0.4 Session.readEvents path -> allowed-once", await captured.handler(requestFor(agent), next), "allowed-once");
+	checkThat("0.4 reviews from readEvents snapshot", captured.streamOptions.length === 1 && (captured.streamOptions[0].messages[0].content[0].text ?? "").includes("C:\\\\outside\\\\target.txt"), JSON.stringify(captured.logs).slice(0, 200));
+}
+
 console.log(failures === 0 ? "\nALL dsh-auto-review-ww CHECKS PASSED" : `\n${failures} CHECK(S) FAILED`);
 process.exitCode = failures === 0 ? 0 : 1;
 
